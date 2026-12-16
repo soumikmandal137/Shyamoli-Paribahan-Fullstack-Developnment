@@ -1,8 +1,9 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import PageChildren from "@/components/PageChildren";
 import Link from "next/link";
+import useMyProfile from "@/features/hooks/userdashboard/useMyProfile";
 import {
   User,
   Mail,
@@ -17,101 +18,17 @@ import {
   Lock,
   ChevronRight,
 } from "lucide-react";
-import { toast } from "@/features/notifications/toastOnce";
-import axiosInstance from "@/services/axios/axiosInstance";
 import PageSkeleton from "@/components/PageSkeleton";
-import EndPoints from "@/services/endPoints/endPoints";
-
-type Profile = {
-  name: string;
-  email: string;
-  phone: string;
-  profileImage?: string | null;
-};
-
-const emptyProfile: Profile = { name: "", email: "", phone: "" };
 
 export default function MyProfilePage() {
-  const [isEditing, setIsEditing] = useState(false);
-  const [profile, setProfile] = useState<Profile>(emptyProfile);
-  const [originalProfile, setOriginalProfile] = useState<Profile>(emptyProfile);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    axiosInstance.get(EndPoints.auth.profile)
-      .then(({ data }) => {
-        const user = data?.data;
-        if (!active || !user) return;
-        const loadedProfile: Profile = {
-          name: user.name || "",
-          email: user.email || "",
-          phone: user.phone || "",
-          profileImage: user.profileImage || null,
-        };
-        setProfile(loadedProfile);
-        setOriginalProfile(loadedProfile);
-      })
-      .catch((error: { response?: { data?: { message?: string } }; message?: string }) => {
-        if (active) toast.error(error.response?.data?.message || error.message || "Could not load your profile.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => { active = false; };
-  }, []);
-
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
-  ) => {
-    setProfile({
-      ...profile,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const handleSave = async () => {
-    if (!profile.name.trim()) {
-      toast.error("Name is required.");
-      return;
-    }
-    setSaving(true);
-    try {
-      const { data } = await axiosInstance.patch(EndPoints.auth.profile, {
-        name: profile.name.trim(),
-        phone: profile.phone.trim(),
-      });
-      const user = data?.data;
-      const savedProfile: Profile = {
-        name: user?.name ?? profile.name.trim(),
-        email: user?.email ?? profile.email,
-        phone: user?.phone ?? profile.phone.trim(),
-        profileImage: user?.profileImage ?? profile.profileImage,
-      };
-      setProfile(savedProfile);
-      setOriginalProfile(savedProfile);
-      setIsEditing(false);
-      toast.success("Profile updated successfully.");
-    } catch (error) {
-      const apiError = error as { response?: { data?: { message?: string } }; message?: string };
-      toast.error(apiError.response?.data?.message || apiError.message || "Could not save your profile.");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleCancel = () => {
-    setProfile(originalProfile);
-    setIsEditing(false);
-  };
+  const { isEditing, setIsEditing, profile, loading, saving, handleChange, handleSave, handleCancel } = useMyProfile();
 
   const inputClass =
     "w-full rounded-xl border border-red-100 bg-white px-4 py-3 text-sm font-medium text-slate-800 outline-none transition focus:border-red-500 focus:ring-4 focus:ring-red-100 disabled:bg-slate-50 disabled:text-slate-600";
 
   if (loading) return <PageSkeleton rows={2} />;
 
-  return (
+  return <PageChildren>{(
     <div className="min-h-screen bg-[#fff5f5] text-slate-800">
 
       {/* Header */}
@@ -412,5 +329,5 @@ export default function MyProfilePage() {
 
       </main>
     </div>
-  );
+  )}</PageChildren>;
 }

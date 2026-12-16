@@ -3,7 +3,11 @@
 import { useCallback, useState } from "react";
 import axiosInstance from "@/services/axios/axiosInstance";
 import EndPoints from "@/services/endPoints/endPoints";
-import type { Passenger, Seat, Trip } from "@/features/hooks/booking/bookingform";
+import type {
+  BookingSeat as Seat,
+  PassengerForm as Passenger,
+  TripSummary as Trip,
+} from "@/types/domain";
 
 type ApiError = { response?: { data?: { message?: string } }; message?: string };
 type UseSeatBookingOptions = {

@@ -1,6 +1,7 @@
 
 "use client";
 
+import PageChildren from "@/components/PageChildren";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -135,7 +136,7 @@ export default function HelpSupportPage() {
       `mailto:support@expressline.com?subject=${subject}&body=${body}`;
   };
 
-  return (
+  return <PageChildren>{(
     <div className="min-h-screen bg-slate-50 text-slate-800">
 
       {/* Header */}
@@ -653,5 +654,5 @@ export default function HelpSupportPage() {
       </footer>
 
     </div>
-  );
+  )}</PageChildren>;
 }

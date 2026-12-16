@@ -1,8 +1,9 @@
+import PageChildren from "@/components/PageChildren";
 import Link from "next/link";
 import { CheckCircle2, Ticket } from "lucide-react";
 
 export default function PaymentSuccessPage() {
-  return (
+  return <PageChildren>{(
     <main className="grid min-h-screen place-items-center bg-slate-50 px-4 py-10 text-slate-900">
       <section className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
         <CheckCircle2 className="mx-auto text-emerald-600" size={52} />
@@ -15,5 +16,5 @@ export default function PaymentSuccessPage() {
         </Link>
       </section>
     </main>
-  );
+  )}</PageChildren>;
 }

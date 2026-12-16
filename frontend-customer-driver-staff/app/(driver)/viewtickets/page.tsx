@@ -1,34 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import PageChildren from "@/components/PageChildren";
 import Link from "next/link";
 import { ArrowLeft, BusFront, CalendarDays, MapPin, Ticket, TicketCheck } from "lucide-react";
-import { getCookie } from "cookies-next";
-import axiosInstance from "@/services/axios/axiosInstance";
-import { sharedRequest } from "@/features/dashboard/sharedRequest";
 import { SkeletonBlock } from "@/components/PageSkeleton";
-
-type Trip = {
-  departureAt?: string;
-  departureDate?: string;
-  departureTime?: string;
-  routeId?: { sourceCity?: string; destinationCity?: string };
-  busId?: { busName?: string; busNumber?: string };
-};
-
-type Booking = {
-  _id: string;
-  bookingReference?: string;
-  bookingStatus?: string;
-  paymentStatus?: string;
-  totalAmount?: number;
-  seatNumbers?: string[];
-  seats?: Array<{ seatNumber?: string }>;
-  tripId?: string | Trip;
-};
-
-const getTrip = (booking: Booking) =>
-  typeof booking.tripId === "object" ? booking.tripId : undefined;
+import useViewTickets, { getTicketTrip } from "@/features/hooks/userdashboard/useViewTickets";
 
 const formatDate = (value?: string) => value
   ? new Date(value).toLocaleString("en-IN", {
@@ -42,54 +18,9 @@ const formatDate = (value?: string) => value
   : "Travel date unavailable";
 
 export default function ViewTicketsPage() {
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [page, setPage] = useState(1);
-  const [pages, setPages] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [needsSignIn, setNeedsSignIn] = useState(false);
+  const { bookings, page, pages, total, loading, error, needsSignIn, setPage } = useViewTickets();
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError("");
-    setNeedsSignIn(false);
-    const tokenKey = getCookie("token") || "anonymous";
-    const loadBookings = async () => {
-      const response = await sharedRequest(`viewtickets:bookings:${tokenKey}:page:${page}`, () =>
-        axiosInstance.get("/api/v1/customer/bookings", { params: { page, limit: 10 } }),
-      );
-      return response.data;
-    };
-
-    loadBookings()
-      .then((data) => {
-        if (!active) return;
-        setBookings(Array.isArray(data?.data) ? data.data : []);
-        setPages(Math.max(1, Number(data?.pagination?.pages) || 1));
-        setTotal(Number(data?.pagination?.total) || 0);
-      })
-      .catch((cause: { response?: { status?: number; data?: { message?: string } | string }; message?: string }) => {
-        if (!active) return;
-        const status = cause.response?.status;
-        const responseData = cause.response?.data;
-        setNeedsSignIn(status === 401 || status === 403);
-        setError(status === 429
-          ? "Too many requests were made recently. Please wait up to 15 minutes, then try again."
-          : typeof responseData === "string"
-            ? responseData
-            : responseData?.message || cause.message || "Your tickets could not be loaded.");
-      })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [page]);
-
-  useEffect(() => {
-    if (page > pages) setPage(pages);
-  }, [page, pages]);
-
-  return (
+  return <PageChildren>{(
     <main className="min-h-screen bg-slate-50 px-4 py-10 text-slate-900 sm:px-6">
       <div className="mx-auto max-w-4xl">
         <Link href="/user/dashboard" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-red-700">
@@ -132,7 +63,7 @@ export default function ViewTicketsPage() {
         ) : (
           <div className="mt-8 space-y-4">
             {bookings.map((booking) => {
-              const trip = getTrip(booking);
+              const trip = getTicketTrip(booking);
               const route = trip?.routeId;
               const bus = trip?.busId;
               const seats = booking.seatNumbers?.length
@@ -180,5 +111,5 @@ export default function ViewTicketsPage() {
         )}
       </div>
     </main>
-  );
+  )}</PageChildren>;
 }

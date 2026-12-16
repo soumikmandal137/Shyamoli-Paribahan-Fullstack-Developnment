@@ -1,5 +1,6 @@
 "use client";
 
+import PageChildren from "@/components/PageChildren";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Armchair, ArrowLeft, BusFront, Check, LayoutDashboard, Users } from "lucide-react";
@@ -49,7 +50,7 @@ export default function ViewSeatPage({ busId = "preview" }: { busId?: string }) 
     });
   };
 
-  return (
+  return <PageChildren>{(
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
@@ -150,5 +151,5 @@ export default function ViewSeatPage({ busId = "preview" }: { busId?: string }) 
         </div>
       </main>
     </div>
-  );
+  )}</PageChildren>;
 }

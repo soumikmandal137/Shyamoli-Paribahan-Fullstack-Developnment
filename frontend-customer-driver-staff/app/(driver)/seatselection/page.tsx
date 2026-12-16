@@ -1,5 +1,6 @@
 "use client";
 
+import PageChildren from "@/components/PageChildren";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import BookingPage from "@/app/(driver)/booking/page";
@@ -25,11 +26,11 @@ function SeatSelectionContent() {
 }
 
 export default function SeatSelectionPage() {
-  return (
+  return <PageChildren>{(
     <Suspense
       fallback={<PageSkeleton />}
     >
       <SeatSelectionContent />
     </Suspense>
-  );
+  )}</PageChildren>;
 }

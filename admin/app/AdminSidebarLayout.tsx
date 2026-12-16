@@ -42,7 +42,14 @@ export default function AdminSidebarLayout({ children }: { children: React.React
         </div>
       </aside>
       <div className="min-h-screen lg:ml-64">
-        <button onClick={() => setOpen(true)} aria-label="Open sidebar" className="fixed bottom-4 left-4 z-30 rounded-full bg-red-600 p-3 text-white shadow-lg lg:hidden"><Menu size={20} /></button>
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-slate-200 bg-white px-4 shadow-sm lg:hidden">
+          <button onClick={() => setOpen(true)} aria-label="Open navigation menu" className="grid h-10 w-10 place-items-center rounded-lg text-slate-700 hover:bg-slate-100">
+            <Menu size={21} />
+          </button>
+          <BusFront size={20} className="text-red-600" />
+          <span className="font-black tracking-tight text-slate-900">Express<span className="text-red-600">Line</span></span>
+          <span className="ml-auto text-[10px] font-bold tracking-[.16em] text-slate-400">ADMIN</span>
+        </header>
         {children}
       </div>
     </div>

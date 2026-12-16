@@ -1,8 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "@/features/notifications/toastOnce";
 
@@ -14,6 +13,7 @@ import {
 import type {
   Seat,
   BookingPayload,
+  AvailableSeatsResponse,
 } from "@/types/booking";
 
 export default function useSeatSelection() {
@@ -23,43 +23,51 @@ export default function useSeatSelection() {
   const tripId = params.tripId as string;
 
   const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
+  const [data, setData] = useState<AvailableSeatsResponse | Seat[] | null>(null);
+  const [isLoading, setIsLoading] = useState(Boolean(tripId));
+  const [isError, setIsError] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [isBooking, setIsBooking] = useState(false);
 
-  // Fetch available seats
-  const {
-    data,
-    isLoading,
-    isError,
-    error,
-    refetch,
-  } = useQuery({
-    queryKey: ["available-seats", tripId],
-    queryFn: () => getAvailableSeats(tripId),
-    enabled: Boolean(tripId),
-  });
+  const refetch = useCallback(async () => {
+    if (!tripId) {
+      setData(null);
+      setIsLoading(false);
+      return;
+    }
 
-  // Handle booking
-  const bookingMutation = useMutation({
-    mutationFn: (payload: BookingPayload) => createBooking(payload),
+    setIsLoading(true);
+    setIsError(false);
+    setError(null);
+    try {
+      setData(await getAvailableSeats(tripId));
+    } catch (cause) {
+      setIsError(true);
+      setError(cause);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [tripId]);
 
-    onSuccess: (booking) => {
+  useEffect(() => {
+    void refetch();
+  }, [refetch]);
+
+  const submitBooking = async (payload: BookingPayload) => {
+    setIsBooking(true);
+    try {
+      const booking = await createBooking(payload);
       toast.success("Seats booked successfully!");
-
+      sessionStorage.setItem("currentBooking", JSON.stringify(booking));
       router.push("/customer/payment");
-      
-      // If your payment page needs booking data,
-      // use sessionStorage or a shared booking store.
-      sessionStorage.setItem(
-        "currentBooking",
-        JSON.stringify(booking)
-      );
-    },
-
-    onError: (error: any) => {
-      toast.error(
-        error?.response?.data?.message || "Booking failed"
-      );
-    },
-  });
+    } catch (cause) {
+      const message = (cause as { response?: { data?: { message?: string } } })
+        ?.response?.data?.message;
+      toast.error(message || "Booking failed");
+    } finally {
+      setIsBooking(false);
+    }
+  };
 
   // Support both array and object API responses
   const seats: Seat[] = Array.isArray(data)
@@ -90,7 +98,7 @@ export default function useSeatSelection() {
       return;
     }
 
-    bookingMutation.mutate({
+    void submitBooking({
       tripId,
       seatNumbers: selectedSeats,
     });
@@ -113,7 +121,7 @@ export default function useSeatSelection() {
     isError,
     error,
     totalPrice,
-    isBooking: bookingMutation.isPending,
+    isBooking,
     handleSeatClick,
     handleContinue,
     refetch,

@@ -1,5 +1,6 @@
 "use client";
 
+import PageChildren from "@/components/PageChildren";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -107,7 +108,7 @@ export default function UpdatePasswordPage() {
     </div>
   );
 
-  return (
+  return <PageChildren>{(
     <main className="min-h-screen bg-[#fff7f7] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <header className="sticky top-0 z-30 border-b border-red-100 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
         <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-4 sm:px-6">
@@ -182,5 +183,5 @@ export default function UpdatePasswordPage() {
         </aside>
       </div>
     </main>
-  );
+  )}</PageChildren>;
 }

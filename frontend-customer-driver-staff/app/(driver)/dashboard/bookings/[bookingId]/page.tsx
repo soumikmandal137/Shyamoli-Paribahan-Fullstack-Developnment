@@ -1,4 +1,5 @@
 import UserTicketClient from "./UserTicketClient";
+import PageChildren from "@/components/PageChildren";
 
 export default async function UserTicketPage({
   params,
@@ -6,5 +7,5 @@ export default async function UserTicketPage({
   params: Promise<{ bookingId: string }>;
 }) {
   const { bookingId } = await params;
-  return <UserTicketClient bookingId={bookingId} />;
+  return <PageChildren><UserTicketClient bookingId={bookingId} /></PageChildren>;
 }

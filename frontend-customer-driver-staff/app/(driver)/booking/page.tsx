@@ -1,5 +1,6 @@
 "use client";
 
+import PageChildren from "@/components/PageChildren";
 import {
   Armchair,
   ArrowRight,
@@ -34,7 +35,7 @@ export default function BookingPage({ initialSearch }: { initialSearch?: Booking
       maximumFractionDigits: 0,
     }).format(amount);
 
-  return (
+  return <PageChildren>{(
     <main className="min-h-screen bg-slate-50 px-4 py-10 text-slate-900 sm:px-8">
       <div className="mx-auto max-w-5xl">
         <header className="mb-8">
@@ -432,5 +433,5 @@ export default function BookingPage({ initialSearch }: { initialSearch?: Booking
         )}
       </div>
     </main>
-  );
+  )}</PageChildren>;
 }

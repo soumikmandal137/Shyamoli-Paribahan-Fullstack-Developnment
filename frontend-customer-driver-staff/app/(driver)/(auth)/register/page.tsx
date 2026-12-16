@@ -1,13 +1,9 @@
 
 "use client";
 
-import React, { useState, type FormEvent } from "react";
+import PageChildren from "@/components/PageChildren";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { toast } from "@/features/notifications/toastOnce";
-import axios from "axios";
-import axiosInstance from "../../../../services/axios/axiosInstance";
-import EndPoints from "../../../../services/endPoints/endPoints";
+import useCustomerRegister from "@/features/hooks/register/useCustomerRegister";
 import {
   BusFront,
   Eye,
@@ -22,98 +18,15 @@ import {
 } from "lucide-react";
 
 export default function RegisterPage() {
-  const router = useRouter();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const {
+    name, email, phone, password, confirmPassword,
+    showPassword, showConfirmPassword, loading, errors,
+    updateName, updateEmail, updatePhone, updatePassword,
+    updateConfirmPassword, togglePassword, toggleConfirmPassword,
+    handleSubmit,
+  } = useCustomerRegister();
 
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-
-  const [errors, setErrors] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    password: "",
-    confirmPassword: "",
-  });
-
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    const newErrors = {
-      name: "",
-      email: "",
-      phone: "",
-      password: "",
-      confirmPassword: "",
-    };
-
-    if (!name.trim()) {
-      newErrors.name = "Full name is required";
-    } else if (name.trim().length < 3) {
-      newErrors.name = "Name must be at least 3 characters";
-    }
-
-    if (!email.trim()) {
-      newErrors.email = "Email is required";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      newErrors.email = "Enter a valid email address";
-    }
-
-    if (!phone.trim()) {
-      newErrors.phone = "Phone number is required";
-    } else if (!/^[6-9]\d{9}$/.test(phone)) {
-      newErrors.phone = "Enter a valid 10-digit phone number";
-    }
-
-    if (!password.trim()) {
-      newErrors.password = "Password is required";
-    } else if (password.length < 8) {
-      newErrors.password = "Password must be at least 8 characters";
-    }
-
-    if (!confirmPassword.trim()) {
-      newErrors.confirmPassword = "Please confirm your password";
-    } else if (password !== confirmPassword) {
-      newErrors.confirmPassword = "Passwords do not match";
-    }
-
-    setErrors(newErrors);
-
-    if (Object.values(newErrors).some(Boolean)) return;
-
-    setLoading(true);
-
-    try {
-      const response = await axiosInstance.post(EndPoints.auth.register, {
-        name: name.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        password,
-      });
-      if (!response.data?.success) {
-        throw new Error(response.data?.message || "Registration failed. Please try again.");
-      }
-      toast.success("Account created. Check your email for the verification code.");
-      router.push(`/verify-otp?email=${encodeURIComponent(email.trim())}`);
-    } catch (error) {
-      const responseMessage = axios.isAxiosError(error)
-        ? error.response?.data?.message as string | undefined
-        : undefined;
-      const message = responseMessage?.includes("include uppercase, lowercase")
-        ? "Registration failed. Please check your details and try again."
-        : responseMessage || (error instanceof Error ? error.message : undefined);
-      toast.error(message || "Registration failed. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
+  return <PageChildren>{(
     <main className="relative flex min-h-dvh w-full items-center justify-center overflow-x-hidden bg-[#111111] px-4 py-24 sm:px-6">
 
       {/* BACKGROUND IMAGE */}
@@ -200,8 +113,7 @@ export default function RegisterPage() {
                 name="name"
                 value={name}
                 onChange={(e) => {
-                  setName(e.target.value);
-                  setErrors((prev) => ({ ...prev, name: "" }));
+                  updateName(e.target.value);
                 }}
                 placeholder="Enter your full name"
                 autoComplete="name"
@@ -239,10 +151,7 @@ export default function RegisterPage() {
                 type="email"
                 name="email"
                 value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  setErrors((prev) => ({ ...prev, email: "" }));
-                }}
+                onChange={(e) => updateEmail(e.target.value)}
                 placeholder="Enter your email"
                 autoComplete="email"
                 aria-invalid={Boolean(errors.email)}
@@ -280,8 +189,7 @@ export default function RegisterPage() {
                 name="phone"
                 value={phone}
                 onChange={(e) => {
-                  setPhone(e.target.value.replace(/\D/g, "").slice(0, 10));
-                  setErrors((prev) => ({ ...prev, phone: "" }));
+                  updatePhone(e.target.value.replace(/\D/g, "").slice(0, 10));
                 }}
                 placeholder="Enter 10-digit phone number"
                 autoComplete="tel"
@@ -321,8 +229,7 @@ export default function RegisterPage() {
                 name="password"
                 value={password}
                 onChange={(e) => {
-                  setPassword(e.target.value);
-                  setErrors((prev) => ({ ...prev, password: "" }));
+                  updatePassword(e.target.value);
                 }}
                 placeholder="Create a password"
                 autoComplete="new-password"
@@ -336,7 +243,7 @@ export default function RegisterPage() {
 
               <button
                 type="button"
-                onClick={() => setShowPassword(!showPassword)}
+                onClick={togglePassword}
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 transition hover:text-white"
               >
@@ -370,11 +277,7 @@ export default function RegisterPage() {
                 name="confirmPassword"
                 value={confirmPassword}
                 onChange={(e) => {
-                  setConfirmPassword(e.target.value);
-                  setErrors((prev) => ({
-                    ...prev,
-                    confirmPassword: "",
-                  }));
+                  updateConfirmPassword(e.target.value);
                 }}
                 placeholder="Confirm your password"
                 autoComplete="new-password"
@@ -389,7 +292,7 @@ export default function RegisterPage() {
               <button
                 type="button"
                 onClick={() =>
-                  setShowConfirmPassword(!showConfirmPassword)
+                  toggleConfirmPassword()
                 }
                 aria-label={
                   showConfirmPassword ? "Hide password" : "Show password"
@@ -453,5 +356,5 @@ export default function RegisterPage() {
 
       </section>
     </main>
-  );
+  )}</PageChildren>;
 }

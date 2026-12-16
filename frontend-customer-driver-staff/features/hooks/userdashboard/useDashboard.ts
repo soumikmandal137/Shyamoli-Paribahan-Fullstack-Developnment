@@ -13,47 +13,10 @@ import {
 
 import axiosInstance from "@/services/axios/axiosInstance";
 import EndPoints from "@/services/endPoints/endPoints";
-
-type ApiList<T> = {
-  data?: T[];
-  pagination?: { page: number; limit: number; total: number; pages: number };
-};
-
-export type CustomerProfile = {
-  _id?: string;
-  name?: string;
-  email?: string;
-  phone?: string;
-  profileImage?: string;
-};
-
-export type Booking = {
-  _id?: string;
-  bookingReference?: string;
-  bookingCode?: string;
-  bookingStatus?: string;
-  paymentStatus?: string;
-  totalAmount?: number;
-  totalSeats?: number;
-  seatNumbers?: string[];
-  seats?: Array<{ seatNumber: string; seatType?: string; price?: number }>;
-  boardingPoint?: string;
-  droppingPoint?: string;
-  createdAt?: string;
-  cancelledAt?: string;
-  tripId?: {
-    _id?: string;
-    departureAt?: string;
-    arrivalAt?: string;
-    routeId?: {
-      origin?: string;
-      destination?: string;
-      from?: string;
-      to?: string;
-    };
-    busId?: { name?: string; busName?: string; registrationNumber?: string };
-  } | string;
-};
+import type { ApiList, CustomerBooking, CustomerProfile } from "@/types/domain";
+export type { CustomerProfile } from "@/types/domain";
+export type Booking = CustomerBooking;
+export type { CustomerBooking };
 
 
 
@@ -169,9 +132,10 @@ export default function useDashboard() {
     const route = booking.tripId && typeof booking.tripId === "object"
       ? booking.tripId.routeId
       : undefined;
+    const routeDetails = route && typeof route === "object" ? route : undefined;
     return {
-      from: booking.boardingPoint || route?.origin || route?.from || "-",
-      to: booking.droppingPoint || route?.destination || route?.to || "-",
+      from: booking.boardingPoint || routeDetails?.origin || routeDetails?.from || "-",
+      to: booking.droppingPoint || routeDetails?.destination || routeDetails?.to || "-",
     };
   };
 

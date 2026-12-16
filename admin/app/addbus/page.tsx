@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useState } from "react";
+import PageChildren from "@/components/PageChildren";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -29,6 +30,7 @@ const createEmptyForm = () => ({
   busName: "",
   busNumber: "",
   registrationNumber: "",
+  driverId: "",
   busType: "AC Sleeper",
   from: "",
   to: "",
@@ -56,6 +58,22 @@ export default function AddBusPage() {
   const [dateToAdd, setDateToAdd] = useState("");
 
   const [form, setForm] = useState(createEmptyForm);
+  const [drivers, setDrivers] = useState<{ _id: string; name?: string; email?: string; status?: string }[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    axiosInstance.get("/api/v1/admin/drivers", { params: { page: 1, limit: 100 } })
+      .then((response) => {
+        const items = response.data?.data;
+        if (active && Array.isArray(items)) {
+          setDrivers(items.filter((driver: { status?: string }) => driver.status?.toLowerCase() === "active"));
+        }
+      })
+      .catch(() => {
+        if (active) toast.error("Could not load active drivers. Refresh and try again.");
+      });
+    return () => { active = false; };
+  }, []);
 
   const amenities = [
     "WiFi",
@@ -110,6 +128,9 @@ export default function AddBusPage() {
       }
       if (form.status !== "Active") {
         throw new Error("Set the bus status to Active before scheduling it for customer bookings.");
+      }
+      if (!form.driverId) {
+        throw new Error("Assign an active driver before scheduling trips so they appear in the driver workspace.");
       }
 
       const departureMinutes = form.departureTime.split(":").map(Number);
@@ -194,6 +215,7 @@ export default function AddBusPage() {
         busType,
         totalSeats,
         seatLayoutId,
+        assignedDriver: form.driverId,
         amenities: form.amenities,
       });
       const busId = busResponse.data?.data?._id;
@@ -204,6 +226,7 @@ export default function AddBusPage() {
         await axiosInstance.post("/api/v1/admin/trips", {
           routeId: route._id,
           busId,
+          driverId: form.driverId,
           departureDate,
           departureTime: form.departureTime,
           arrivalTime: form.arrivalTime,
@@ -234,7 +257,7 @@ export default function AddBusPage() {
   const labelStyle =
     "mb-2 block text-sm font-semibold text-gray-700";
 
-  return (
+  return <PageChildren>{(
     <div className="min-h-screen bg-[#f8fafc]">
       <main className="min-h-screen">
 
@@ -384,6 +407,24 @@ export default function AddBusPage() {
                     <option>Active</option>
                     <option>Inactive</option>
                   </select>
+                </div>
+                <div>
+                  <label className={labelStyle}>Assigned Driver *</label>
+                  <select
+                    required
+                    name="driverId"
+                    value={form.driverId}
+                    onChange={handleChange}
+                    className={inputStyle}
+                  >
+                    <option value="">Select an active driver</option>
+                    {drivers.map((driver) => (
+                      <option key={driver._id} value={driver._id}>
+                        {driver.name || driver.email || driver._id}{driver.email && driver.name ? ` (${driver.email})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                  {drivers.length === 0 && <p className="mt-2 text-xs text-red-600">No active drivers found. Add or activate a driver first.</p>}
                 </div>
               </div>
             </section>
@@ -660,5 +701,5 @@ export default function AddBusPage() {
         </div>
       </main>
     </div>
-  );
+  )}</PageChildren>;
 }

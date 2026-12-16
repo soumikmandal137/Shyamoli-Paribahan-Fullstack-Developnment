@@ -1,5 +1,6 @@
 "use client";
 
+import PageChildren from "@/components/PageChildren";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -19,11 +20,14 @@ import { SkeletonBlock } from "@/components/PageSkeleton";
 type Populated<T> = string | (T & { _id?: string });
 type Customer = { name?: string; email?: string; phone?: string };
 type Trip = {
+  _id?: string;
+  driverId?: Populated<{ _id?: string; name?: string }>;
   departureAt?: string;
   departureDate?: string;
   busId?: Populated<{ busName?: string; busNumber?: string }>;
   routeId?: Populated<{ sourceCity?: string; destinationCity?: string }>;
 };
+type Driver = { _id: string; name?: string; email?: string; status?: string };
 type Booking = {
   _id: string;
   bookingReference?: string;
@@ -47,6 +51,8 @@ export default function AdminBookingsPage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [workingId, setWorkingId] = useState<string | null>(null);
+  const [drivers, setDrivers] = useState<Driver[]>([]);
+  const [selectedDrivers, setSelectedDrivers] = useState<Record<string, string>>({});
 
   const loadBookings = useCallback(async (showLoading = true) => {
     if (showLoading) setLoading(true);
@@ -73,6 +79,15 @@ export default function AdminBookingsPage() {
     }, 15_000);
     return () => window.clearInterval(refreshTimer);
   }, [loadBookings]);
+
+  useEffect(() => {
+    axiosInstance.get("/api/v1/admin/drivers", { params: { page: 1, limit: 100 } })
+      .then((response) => {
+        const items = response.data?.data;
+        if (Array.isArray(items)) setDrivers(items.filter((driver: Driver) => driver.status?.toLowerCase() === "active"));
+      })
+      .catch(() => toast.error("Could not load drivers for trip assignment."));
+  }, []);
 
   useEffect(() => {
     if (page > pages) setPage(pages);
@@ -104,7 +119,23 @@ export default function AdminBookingsPage() {
     }
   };
 
-  return (
+  const assignDriver = async (tripId: string) => {
+    const driverId = selectedDrivers[tripId];
+    if (!driverId) return toast.error("Select a driver first.");
+    setWorkingId(tripId);
+    try {
+      await axiosInstance.patch(`/api/v1/admin/trips/${tripId}`, { driverId });
+      toast.success("Driver assigned. The trip will now appear in their workspace.");
+      await loadBookings();
+    } catch (error) {
+      const message = (error as { response?: { data?: { message?: string } } }).response?.data?.message;
+      toast.error(message || "Could not assign this driver to the trip.");
+    } finally {
+      setWorkingId(null);
+    }
+  };
+
+  return <PageChildren>{(
     <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-8">
       <div className="mx-auto max-w-6xl">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
@@ -165,7 +196,9 @@ export default function AdminBookingsPage() {
               const route = asObject(trip?.routeId);
               const status = (booking.bookingStatus || "pending").toLowerCase();
               const pending = ["pending", "pending_payment"].includes(status);
-              const busy = workingId === booking._id;
+              const tripId = typeof booking.tripId === "string" ? booking.tripId : trip?._id;
+              const busy = workingId === booking._id || (!!tripId && workingId === tripId);
+              const assignedDriver = asObject(trip?.driverId);
               return (
                 <article key={booking._id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-4">
@@ -206,6 +239,30 @@ export default function AdminBookingsPage() {
                       </button>
                     </div>
                   )}
+                  {tripId && (
+                    <div className="mt-4 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-4">
+                      <span className="mr-auto text-xs text-slate-500">
+                        {assignedDriver?.name ? `Assigned to ${assignedDriver.name}` : "No driver assigned to this trip"}
+                      </span>
+                      <select
+                        aria-label="Assign driver to trip"
+                        value={selectedDrivers[tripId] || (typeof trip?.driverId === "string" ? trip.driverId : assignedDriver?._id) || ""}
+                        onChange={(event) => setSelectedDrivers((current) => ({ ...current, [tripId]: event.target.value }))}
+                        className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm"
+                      >
+                        <option value="">Select active driver</option>
+                        {drivers.map((driver) => <option key={driver._id} value={driver._id}>{driver.name || driver.email || driver._id}</option>)}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => void assignDriver(tripId)}
+                        disabled={busy || drivers.length === 0}
+                        className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50"
+                      >
+                        {workingId === tripId ? "Assigning..." : "Assign driver"}
+                      </button>
+                    </div>
+                  )}
                 </article>
               );
             })}
@@ -222,5 +279,5 @@ export default function AdminBookingsPage() {
         )}
       </div>
     </main>
-  );
+  )}</PageChildren>;
 }

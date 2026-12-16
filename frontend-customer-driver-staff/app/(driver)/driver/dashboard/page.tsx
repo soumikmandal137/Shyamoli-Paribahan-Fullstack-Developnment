@@ -1,9 +1,12 @@
 
 "use client";
 
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import PageChildren from "@/components/PageChildren";
+import { Fragment } from "react";
 import { useRouter } from "next/navigation";
 import { deleteCookie } from "cookies-next";
+import useDriverDashboard, { type DriverDashboardTrip } from "@/features/hooks/driver/useDriverDashboard";
+import PassengerList from "./passengerlist";
 import {
   BusFront,
   CalendarDays,
@@ -22,50 +25,15 @@ import {
   Clock,
 } from "lucide-react";
 
-import axiosInstance from "@/services/axios/axiosInstance";
 import { SkeletonBlock } from "@/components/PageSkeleton";
-
-type Trip = {
-  _id: string;
-  departureAt?: string;
-  departureDate?: string;
-  departureTime?: string;
-  arrivalTime?: string;
-  status?: string;
-  availableSeats?: number;
-  baseFare?: number;
-  routeId?: {
-    sourceCity?: string;
-    destinationCity?: string;
-  };
-  busId?: {
-    busName?: string;
-    busNumber?: string;
-    busType?: string;
-  };
-};
-
-type Passenger = {
-  _id?: string;
-  name?: string;
-  seatNumber?: string;
-  bookingReference?: string;
-};
 
 export default function DriverDashboardPage() {
   const router = useRouter();
-  const [trips, setTrips] = useState<Trip[]>([]);
-  const [manifests, setManifests] = useState<
-    Record<string, Passenger[]>
-  >({});
-  const [loadingManifest, setLoadingManifest] = useState<string | null>(
-    null
-  );
-  const [updatingTripId, setUpdatingTripId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+  const {
+    trips, manifests, manifestErrors, loadingManifest, updatingTripId, loading, error,
+    search, statusFilter, filteredTrips, passengerCount, upcomingCount,
+    completedCount, setSearch, setStatusFilter, loadTrips, completeTrip, loadManifest,
+  } = useDriverDashboard();
 
   const logout = () => {
     deleteCookie("token", { path: "/" });
@@ -73,182 +41,6 @@ export default function DriverDashboardPage() {
     sessionStorage.removeItem("bus-login-success");
     router.replace("/login");
   };
-
-  const loadTrips = useCallback(async (showLoading = true) => {
-    if (showLoading) setLoading(true);
-    setError("");
-
-    try {
-      const response = await axiosInstance.get(
-        "/api/v1/driver/trips?page=1&limit=100"
-      );
-
-      const assignedTrips: Trip[] = response.data?.data || [];
-
-      setTrips(assignedTrips);
-
-      const manifestResults = await Promise.all(
-        assignedTrips.map(async (trip) => {
-          try {
-            const manifest = await axiosInstance.get(
-              `/api/v1/trips/${trip._id}/manifest`
-            );
-
-            return [
-              trip._id,
-              manifest.data?.data || [],
-            ] as const;
-          } catch {
-            return [trip._id, []] as const;
-          }
-        })
-      );
-
-      setManifests(Object.fromEntries(manifestResults));
-    } catch (cause) {
-      const apiError = cause as {
-        response?: { data?: { message?: string } };
-        message?: string;
-      };
-
-      setError(
-        apiError.response?.data?.message ||
-          apiError.message ||
-          "Could not load your trips."
-      );
-    } finally {
-      if (showLoading) setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    let refreshTimer: number | undefined;
-
-    const verifyRoleAndLoadTrips = async () => {
-      try {
-        const response = await axiosInstance.get("/auth/me");
-        if (!active) return;
-
-        const role = String(response.data?.data?.role || "").trim().toLowerCase();
-        if (role === "staff") {
-          router.replace("/staff/dashboard");
-          return;
-        }
-        if (role !== "driver") {
-          router.replace(role === "customer" ? "/user/dashboard" : "/login");
-          return;
-        }
-
-        void loadTrips();
-        refreshTimer = window.setInterval(() => {
-          void loadTrips(false);
-        }, 30_000);
-      } catch {
-        if (active) router.replace("/login");
-      }
-    };
-
-    void verifyRoleAndLoadTrips();
-    return () => {
-      active = false;
-      if (refreshTimer !== undefined) window.clearInterval(refreshTimer);
-    };
-  }, [loadTrips, router]);
-
-  const completeTrip = async (tripId: string) => {
-    setUpdatingTripId(tripId);
-    setError("");
-    try {
-      const response = await axiosInstance.patch(
-        `/api/v1/driver/trips/${tripId}/status`,
-        { status: "completed" },
-      );
-      const updatedTrip = response.data?.data as Trip | undefined;
-      setTrips((current) => current.map((trip) =>
-        trip._id === tripId ? { ...trip, ...updatedTrip, status: "completed" } : trip,
-      ));
-      await loadTrips(false);
-    } catch (cause) {
-      const apiError = cause as {
-        response?: { data?: { message?: string } };
-        message?: string;
-      };
-      setError(
-        apiError.response?.data?.message ||
-          apiError.message ||
-          "Could not mark this trip as completed.",
-      );
-    } finally {
-      setUpdatingTripId(null);
-    }
-  };
-
-  const loadManifest = async (tripId: string) => {
-    setLoadingManifest(tripId);
-
-    try {
-      const response = await axiosInstance.get(
-        `/api/v1/trips/${tripId}/manifest`
-      );
-
-      setManifests((current) => ({
-        ...current,
-        [tripId]: response.data?.data || [],
-      }));
-    } catch (cause) {
-      const apiError = cause as {
-        response?: { data?: { message?: string } };
-        message?: string;
-      };
-
-      setError(
-        apiError.response?.data?.message ||
-          apiError.message ||
-          "Could not load the passenger manifest."
-      );
-    } finally {
-      setLoadingManifest(null);
-    }
-  };
-
-  const filteredTrips = useMemo(() => {
-    return trips.filter((trip) => {
-      const searchText =
-        `${trip.busId?.busName || ""} ${
-          trip.busId?.busNumber || ""
-        } ${trip.routeId?.sourceCity || ""} ${
-          trip.routeId?.destinationCity || ""
-        }`.toLowerCase();
-
-      const matchesSearch = searchText.includes(
-        search.trim().toLowerCase()
-      );
-
-      const matchesStatus =
-        statusFilter === "all" ||
-        (trip.status || "scheduled").toLowerCase() === statusFilter;
-
-      return matchesSearch && matchesStatus;
-    });
-  }, [trips, search, statusFilter]);
-
-  const passengerCount = Object.values(manifests).reduce(
-    (total, passengers) => total + passengers.length,
-    0
-  );
-
-  const upcomingCount = trips.filter((trip) => {
-    const status = (trip.status || "scheduled").toLowerCase();
-    if (["completed", "cancelled"].includes(status)) return false;
-    const departure = trip.departureAt || trip.departureDate;
-    if (departure) return new Date(departure).getTime() >= Date.now();
-    return !["boarding", "departed", "running"].includes(status);
-  }).length;
-
-  const completedCount = trips.filter(
-    (trip) => (trip.status || "").toLowerCase() === "completed"
-  ).length;
 
   const getStatusStyle = (status: string) => {
     switch (status) {
@@ -276,7 +68,7 @@ export default function DriverDashboardPage() {
     });
   };
 
-  const formatTime = (trip: Trip) => {
+  const formatTime = (trip: DriverDashboardTrip) => {
     const departure = trip.departureAt || trip.departureDate;
 
     return (
@@ -291,82 +83,44 @@ export default function DriverDashboardPage() {
   };
 
   return (
+    <PageChildren>
     <main className="min-h-screen bg-[#f8fafc] text-slate-800">
       <div className="flex min-h-screen">
 
         {/* SIDEBAR */}
         <aside className="hidden w-[255px] shrink-0 flex-col bg-white border-r border-slate-200 md:flex">
-
           <div className="flex h-[76px] items-center gap-3 border-b border-slate-100 px-6">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-600 text-white shadow-lg shadow-red-200">
               <BusFront size={25} />
             </div>
-
             <div>
-              <h2 className="text-xl font-black tracking-tight text-slate-900">
-                Express<span className="text-red-600">Line</span>
-              </h2>
-              <p className="text-[10px] font-bold uppercase tracking-[2px] text-slate-400">
-                Driver Portal
-              </p>
+              <h2 className="text-xl font-black tracking-tight text-slate-900">Express<span className="text-red-600">Line</span></h2>
+              <p className="text-[10px] font-bold uppercase tracking-[2px] text-slate-400">Driver Portal</p>
             </div>
           </div>
 
           <div className="px-5 pt-8">
-            <p className="text-[10px] font-bold uppercase tracking-[2px] text-slate-400">
-              Main Menu
-            </p>
+            <p className="text-[10px] font-bold uppercase tracking-[2px] text-slate-400">Main Menu</p>
           </div>
-
           <nav className="mt-4 space-y-2 px-3">
-
-            <a
-              href="#dashboard"
-              className="flex items-center gap-3 rounded-xl bg-red-600 px-4 py-3.5 text-sm font-bold text-white shadow-md shadow-red-200"
-            >
-              <LayoutDashboard size={19} />
-              Dashboard
+            <a href="#dashboard" aria-current="page" className="flex items-center gap-3 rounded-xl bg-red-600 px-4 py-3.5 text-sm font-bold text-white shadow-md shadow-red-200">
+              <LayoutDashboard size={19} /> Dashboard
             </a>
-
-            <a
-              href="#assigned-trips"
-              className="flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold text-slate-600 transition hover:bg-red-50 hover:text-red-600"
-            >
-              <BusFront size={19} />
-              My Assigned Trips
+            <a href="/driver/passengerlist" className="flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold text-slate-600 transition hover:bg-red-50 hover:text-red-600">
+              <ClipboardList size={19} /> Passenger List
             </a>
-
-            <a
-              href="#passenger-manifests"
-              className="flex items-center gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold text-slate-600 transition hover:bg-red-50 hover:text-red-600"
-            >
-              <ClipboardList size={19} />
-              Passenger List
-            </a>
-
           </nav>
 
-          {/* SIDEBAR BOTTOM */}
           <div className="mt-auto p-4">
             <div className="rounded-2xl bg-red-50 p-4">
               <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-red-100 text-red-600">
                 <BusFront size={21} />
               </div>
-
-              <p className="text-sm font-bold text-slate-800">
-                Drive Safely!
-              </p>
-
-              <p className="mt-1 text-xs leading-5 text-slate-500">
-                Check your assigned trips and passenger details before departure.
-              </p>
+              <p className="text-sm font-bold text-slate-800">Drive Safely!</p>
+              <p className="mt-1 text-xs leading-5 text-slate-500">Check your assigned trips and passenger details before departure.</p>
             </div>
-
-            <p className="mt-5 text-center text-[11px] text-slate-400">
-              © 2026 ExpressLine
-            </p>
+            <p className="mt-5 text-center text-[11px] text-slate-400">Copyright 2026 ExpressLine</p>
           </div>
-
         </aside>
 
         {/* MAIN CONTENT */}
@@ -636,7 +390,7 @@ export default function DriverDashboardPage() {
                   </h3>
 
                   <p className="mt-2 text-sm text-slate-500">
-                    Trips appear here after an admin assigns them to your driver account. Confirmed passenger details update automatically.
+                    Trips appear here after an admin assigns them directly to your driver account. Passenger lists show confirmed bookings for those trips.
                   </p>
                 </div>
               ) : filteredTrips.length === 0 ? (
@@ -810,11 +564,6 @@ export default function DriverDashboardPage() {
                             {/* PASSENGER MANIFEST */}
                             {manifests[trip._id] && (
                               <tr
-                                id={
-                                  trip._id === filteredTrips[0]?._id
-                                    ? "passenger-manifests"
-                                    : undefined
-                                }
                                 className="border-t border-slate-100 bg-red-50/30"
                               >
                                 <td
@@ -844,82 +593,10 @@ export default function DriverDashboardPage() {
 
                                   </div>
 
-                                  {passengers.length === 0 ? (
-                                    <div className="rounded-xl border border-dashed border-red-200 bg-white p-6 text-center">
-
-                                      <Users
-                                        size={27}
-                                        className="mx-auto text-slate-300"
-                                      />
-
-                                      <p className="mt-2 text-sm font-semibold text-slate-600">
-                                        No confirmed passengers
-                                      </p>
-
-                                      <p className="mt-1 text-xs text-slate-400">
-                                        Passenger bookings will appear here.
-                                      </p>
-
-                                    </div>
-                                  ) : (
-
-                                    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-
-                                      <table className="w-full min-w-[550px] text-left text-xs">
-
-                                        <thead className="bg-slate-50 font-bold uppercase tracking-wider text-slate-500">
-                                          <tr>
-                                            <th className="px-5 py-4">
-                                              Seat Number
-                                            </th>
-
-                                            <th className="px-5 py-4">
-                                              Passenger Name
-                                            </th>
-
-                                            <th className="px-5 py-4">
-                                              Booking Reference
-                                            </th>
-                                          </tr>
-                                        </thead>
-
-                                        <tbody>
-                                          {passengers.map(
-                                            (passenger, index) => (
-                                              <tr
-                                                key={
-                                                  passenger._id ||
-                                                  `${passenger.seatNumber}-${index}`
-                                                }
-                                                className="border-t border-slate-100 transition hover:bg-red-50/40"
-                                              >
-
-                                                <td className="px-5 py-4">
-                                                  <span className="inline-flex rounded-lg bg-red-50 px-3 py-2 font-bold text-red-600">
-                                                    {passenger.seatNumber ||
-                                                      "—"}
-                                                  </span>
-                                                </td>
-
-                                                <td className="px-5 py-4 font-semibold text-slate-700">
-                                                  {passenger.name ||
-                                                    "Passenger"}
-                                                </td>
-
-                                                <td className="px-5 py-4 font-medium text-slate-500">
-                                                  {passenger.bookingReference ||
-                                                    "—"}
-                                                </td>
-
-                                              </tr>
-                                            )
-                                          )}
-                                        </tbody>
-
-                                      </table>
-
-                                    </div>
-                                  )}
+                                  <PassengerList
+                                    passengers={passengers}
+                                    error={manifestErrors[trip._id]}
+                                  />
 
                                 </td>
                               </tr>
@@ -959,5 +636,6 @@ export default function DriverDashboardPage() {
         </section>
       </div>
     </main>
+    </PageChildren>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import PageChildren from "@/components/PageChildren";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, Pencil, RefreshCw, Route, Trash2, X } from "lucide-react";
@@ -152,7 +153,7 @@ export default function AdminRoutesPage() {
     }
   };
 
-  return (
+  return <PageChildren>{(
     <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-8">
       <div className="mx-auto max-w-6xl">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
@@ -249,5 +250,5 @@ export default function AdminRoutesPage() {
         </div>}
       </div>
     </main>
-  );
+  )}</PageChildren>;
 }

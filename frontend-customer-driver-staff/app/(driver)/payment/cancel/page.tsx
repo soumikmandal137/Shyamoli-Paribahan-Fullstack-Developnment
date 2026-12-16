@@ -1,3 +1,4 @@
+import PageChildren from "@/components/PageChildren";
 import Link from "next/link";
 import { ArrowLeft, CreditCard } from "lucide-react";
 
@@ -7,7 +8,7 @@ export default async function PaymentCancelPage({ searchParams }: Props) {
   const params = await searchParams;
   const bookingId = Array.isArray(params.booking_id) ? params.booking_id[0] : params.booking_id;
 
-  return (
+  return <PageChildren>{(
     <main className="grid min-h-screen place-items-center bg-slate-50 px-4 py-10 text-slate-900">
       <section className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
         <CreditCard className="mx-auto text-amber-600" size={48} />
@@ -21,5 +22,5 @@ export default async function PaymentCancelPage({ searchParams }: Props) {
         </div>
       </section>
     </main>
-  );
+  )}</PageChildren>;
 }

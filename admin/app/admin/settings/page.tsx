@@ -1,5 +1,6 @@
 "use client";
 
+import PageChildren from "@/components/PageChildren";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Bell, Check, Settings2, ShieldCheck } from "lucide-react";
@@ -55,7 +56,7 @@ export default function AdminSettingsPage() {
     { key: "securityAlerts", title: "Security notices", description: "Keep security related alerts enabled for this device.", icon: ShieldCheck },
   ];
 
-  return (
+  return <PageChildren>{(
     <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-8">
       <div className="mx-auto max-w-4xl">
         <button
@@ -116,5 +117,5 @@ export default function AdminSettingsPage() {
         </form>
       </div>
     </main>
-  );
+  )}</PageChildren>;
 }

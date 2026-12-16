@@ -1,6 +1,7 @@
 
 "use client";
 
+import PageChildren from "@/components/PageChildren";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -130,7 +131,7 @@ export default function OffersPage() {
     }
   };
 
-  return (
+  return <PageChildren>{(
     <main className="min-h-screen bg-[#f7f8fa] text-slate-900">
 
       {/* BACK TO DASHBOARD */}
@@ -500,5 +501,5 @@ export default function OffersPage() {
         </div>
       </section>
     </main>
-  );
+  )}</PageChildren>;
 }

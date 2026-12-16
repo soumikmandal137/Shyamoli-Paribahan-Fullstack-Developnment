@@ -52,6 +52,8 @@ export type Passenger = {
 
 export type StaffTab = "overview" | "bookings" | "sale" | "passengers" | "payments";
 
+export const STAFF_PAGE_SIZE = 10;
+
 export type StaffApiError = {
   response?: { data?: { message?: string } };
   message?: string;

@@ -1,5 +1,6 @@
 "use client";
 
+import PageChildren from "@/components/PageChildren";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowLeft, BusFront, CheckCircle2, Mail, ShieldCheck } from "lucide-react";
@@ -43,7 +44,7 @@ export default function ForgotPasswordPage() {
     }
   };
 
-  return (
+  return <PageChildren>{(
     <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-slate-950 px-4 py-24 sm:px-6">
       <div
         className="absolute inset-0 bg-cover bg-center"
@@ -133,5 +134,5 @@ export default function ForgotPasswordPage() {
         </div>
       </section>
     </main>
-  );
+  )}</PageChildren>;
 }

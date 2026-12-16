@@ -19,7 +19,11 @@ export default function PortalSidebarLayout({ children }: { children: React.Reac
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   // These dashboards already contain role-specific sidebars.
-  const hasOwnSidebar = pathname === "/user/dashboard" || pathname === "/driver/dashboard";
+  const hasOwnSidebar =
+    pathname === "/user/dashboard" ||
+    pathname === "/driver/dashboard" ||
+    pathname === "/driver/passengerlist" ||
+    pathname === "/staff/dashboard";
   if (pathname === "/login" || hasOwnSidebar) return <>{children}</>;
 
   return (

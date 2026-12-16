@@ -7,65 +7,24 @@ import * as Yup from "yup";
 import axiosInstance from "@/services/axios/axiosInstance";
 import EndPoints from "@/services/endPoints/endPoints";
 import useSeatBooking from "@/features/hooks/booking/useSeatBooking";
-
-export type Passenger = {
-  title: string;
-  name: string;
-  age: string;
-  gender: string;
-};
-export type Seat = {
-  seatNumber: string;
-  seatType?: string;
-  price?: number;
-  ticketPrice?: number | null;
-  isAvailable?: boolean;
-  row?: number;
-  column?: number;
-  deck?: string;
-  isAisle?: boolean;
-};
-export type Trip = {
-  _id: string;
-  busId?: string | { _id?: string };
-  departureAt?: string;
-  departureDate?: string;
-  arrivalAt?: string;
-  departureTime?: string;
-  arrivalTime?: string;
-  availableSeats?: number;
-  baseFare?: number;
-  bus?: {
-    busName?: string;
-    busNumber?: string;
-    busType?: string;
-    amenities?: string[];
-  };
-  route?: {
-    sourceCity?: string;
-    destinationCity?: string;
-    boardingPoints?: string[];
-    droppingPoints?: string[];
-  };
-  seats?: Seat[];
-};
-export type BookingRoute = {
-  _id: string;
-  sourceCity: string;
-  destinationCity: string;
-};
+import type {
+  BookingRoute,
+  BookingSearch,
+  BookingSeat as Seat,
+  PassengerForm as Passenger,
+  TripSummary as Trip,
+} from "@/types/domain";
+export type {
+  BookingSearch,
+  BookingSeat as Seat,
+  PassengerForm as Passenger,
+  TripSummary as Trip,
+} from "@/types/domain";
 
 type ApiError = {
   response?: { data?: { message?: string } };
   message?: string;
 };
-export type BookingSearch = {
-  busId?: string;
-  from?: string;
-  to?: string;
-  date?: string;
-};
-
 const isUpcomingTrip = (trip: Trip) => {
   const departure = trip.departureAt || trip.departureDate;
   if (!departure) return false;

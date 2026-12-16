@@ -1,13 +1,9 @@
 
 "use client";
 
-import React, { useEffect, useState, type FormEvent } from "react";
+import PageChildren from "@/components/PageChildren";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { toast } from "@/features/notifications/toastOnce";
-import { useDispatch } from "react-redux";
-import { login } from "../../../../features/hooks/login/Loginstore";
-import type { AppDispatch } from "@/features/store/store";
+import useCustomerLogin from "@/features/hooks/login/useCustomerLogin";
 import {
   BusFront,
   Eye,
@@ -16,86 +12,12 @@ import {
 } from "lucide-react";
 
 export default function LoginPage() {
-  const router = useRouter();
-  const dispatch = useDispatch<AppDispatch>();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const {
+    email, password, showPassword, loading, errors,
+    updateEmail, updatePassword, togglePassword, handleSubmit,
+  } = useCustomerLogin();
 
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("reason") === "unauthorized") {
-      toast.error("This account does not have access to that dashboard. Sign in with the correct account.");
-    }
-  }, []);
-
-  const [errors, setErrors] = useState({
-    email: "",
-    password: "",
-  });
-
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    const newErrors = {
-      email: "",
-      password: "",
-    };
-
-    if (!email.trim()) {
-      newErrors.email = "Email is required";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      newErrors.email = "Enter a valid email address";
-    }
-
-    if (!password.trim()) {
-      newErrors.password = "Password is required";
-    } else if (password.length < 8) {
-      newErrors.password = "Password must be at least 8 characters";
-    }
-
-    setErrors(newErrors);
-
-    if (newErrors.email || newErrors.password) return;
-
-    setLoading(true);
-
-    try {
-      const result = await dispatch(login({ email: email.trim(), password })).unwrap();
-      const user = result.data || result.user;
-      const role = String(user?.role || "").trim().toLowerCase();
-      sessionStorage.setItem("bus-login-success", "1");
-      toast.success("Logged in successfully.");
-      const dashboardPaths: Record<string, string> = {
-        staff: "/staff/dashboard",
-        driver: "/driver/dashboard",
-        customer: "/user/dashboard",
-      };
-      const dashboardPath = dashboardPaths[role];
-
-      if (!dashboardPath) {
-        toast.error("This account is not authorized to access this portal.");
-        return;
-      }
-
-      router.replace(dashboardPath);
-    } catch (error) {
-      const apiError = error as { response?: { data?: { message?: string } }; message?: string } | string;
-      const message = typeof apiError === "string"
-        ? apiError
-        : apiError.response?.data?.message || apiError.message || "Login failed. Please try again.";
-      if (message.toLowerCase().includes("account not verified")) {
-        router.push(`/verify-otp?email=${encodeURIComponent(email.trim())}`);
-        return;
-      }
-      toast.error(message);
-      setErrors((current) => ({ ...current, password: message }));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
+  return <PageChildren>{(
     <main className="relative flex min-h-dvh w-full items-center justify-center overflow-x-hidden bg-[#111111] px-4 py-24 sm:px-6">
 
       {/* BACKGROUND IMAGE */}
@@ -167,10 +89,7 @@ export default function LoginPage() {
               type="email"
               name="email"
               value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setErrors((prev) => ({ ...prev, email: "" }));
-              }}
+              onChange={(e) => updateEmail(e.target.value)}
               placeholder="Enter your email"
               autoComplete="username"
               aria-invalid={Boolean(errors.email)}
@@ -203,10 +122,7 @@ export default function LoginPage() {
                 type={showPassword ? "text" : "password"}
                 name="password"
                 value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  setErrors((prev) => ({ ...prev, password: "" }));
-                }}
+                onChange={(e) => updatePassword(e.target.value)}
                 placeholder="Enter your password"
                 autoComplete="current-password"
                 aria-invalid={Boolean(errors.password)}
@@ -219,7 +135,7 @@ export default function LoginPage() {
 
               <button
                 type="button"
-                onClick={() => setShowPassword(!showPassword)}
+                onClick={togglePassword}
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 transition hover:text-white"
               >
@@ -287,5 +203,5 @@ export default function LoginPage() {
       </section>
 
     </main>
-  );
+  )}</PageChildren>;
 }

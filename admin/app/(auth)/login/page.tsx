@@ -1,6 +1,7 @@
 
 "use client";
 
+import PageChildren from "@/components/PageChildren";
 import React, { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -71,7 +72,7 @@ export default function LoginPage() {
     }
   };
 
-  return (
+  return <PageChildren>{(
     <main className="relative flex min-h-dvh w-full items-center justify-center overflow-x-hidden bg-[#111111] px-4 py-24 sm:px-6">
 
       {/* BACKGROUND IMAGE */}
@@ -263,5 +264,5 @@ export default function LoginPage() {
       </section>
 
     </main>
-  );
+  )}</PageChildren>;
 }

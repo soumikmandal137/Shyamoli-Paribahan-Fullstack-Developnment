@@ -2,21 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import axiosInstance from "@/services/axios/axiosInstance";
-
-export type AdminDashboardData = {
-  totalBookings: number;
-  totalBookedSeats: number;
-  totalRevenue: number;
-  dailyBookings: number;
-  monthlyRevenue: number;
-  monthlyPayments: number;
-  totalBuses: number;
-  totalRoutes: number;
-  totalCustomers: number;
-  tripStats: { _id?: string; count: number }[];
-  recentBookings: { _id: string; bookingReference?: string; bookingStatus?: string; totalAmount?: number; createdAt?: string; userId?: { name?: string; email?: string } }[];
-  topRoutes: { source?: string; destination?: string; bookings?: number; revenue?: number }[];
-};
+import type { AdminDashboardData } from "@/types/domain";
+export type { AdminDashboardData } from "@/types/domain";
 
 export default function useAdminDashboardData() {
   const [data, setData] = useState<AdminDashboardData | null>(null);

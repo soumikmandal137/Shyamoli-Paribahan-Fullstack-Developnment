@@ -1,5 +1,6 @@
 import BookingPage from "@/app/(driver)/booking/page";
+import PageChildren from "@/components/PageChildren";
 
 export default function HomePage() {
-  return <BookingPage />;
+  return <PageChildren><BookingPage /></PageChildren>;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import PageChildren from "@/components/PageChildren";
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, BusFront, CheckCircle2, CreditCard, LoaderCircle, ShieldCheck } from "lucide-react";
@@ -150,7 +151,7 @@ export default function PaymentPage() {
     style: "currency", currency: "INR", maximumFractionDigits: 0,
   }).format(amount);
 
-  return (
+  return <PageChildren>{(
     <main className="min-h-screen bg-slate-50 px-4 py-10 text-slate-900 sm:px-6">
       <div className="mx-auto max-w-3xl">
         <button onClick={() => router.push("/user/dashboard")} className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-900">
@@ -226,5 +227,5 @@ export default function PaymentPage() {
         <p className="mt-6 flex items-center gap-2 text-xs text-slate-400"><CheckCircle2 size={15} /> Payment confirmation is verified securely by the server.</p>
       </div>
     </main>
-  );
+  )}</PageChildren>;
 }

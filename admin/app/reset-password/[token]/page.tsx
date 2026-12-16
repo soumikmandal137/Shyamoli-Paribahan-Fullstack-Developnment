@@ -1,5 +1,6 @@
 "use client";
 
+import PageChildren from "@/components/PageChildren";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -39,7 +40,7 @@ export default function ResetPasswordPage() {
     }
   };
 
-  return (
+  return <PageChildren>{(
     <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-slate-950 px-4 py-24 sm:px-6">
       <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?q=85&w=2000&auto=format&fit=crop')" }} aria-hidden="true" />
       <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/70 to-black/90" aria-hidden="true" />
@@ -83,5 +84,5 @@ export default function ResetPasswordPage() {
         </div>
       </section>
     </main>
-  );
+  )}</PageChildren>;
 }

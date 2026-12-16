@@ -1,5 +1,6 @@
 "use client";
 
+import PageChildren from "@/components/PageChildren";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Mail, Phone, RefreshCw, Search, Users } from "lucide-react";
@@ -115,7 +116,7 @@ export default function AdminCustomersPage() {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
-  return (
+  return <PageChildren>{(
     <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-8">
       <div className="mx-auto max-w-6xl">
         <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
@@ -291,5 +292,5 @@ export default function AdminCustomersPage() {
         )}
       </div>
     </main>
-  );
+  )}</PageChildren>;
 }

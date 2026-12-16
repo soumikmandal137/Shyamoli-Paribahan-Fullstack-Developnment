@@ -4,7 +4,7 @@ type PageSkeletonProps = {
 };
 
 export function SkeletonBlock({ className = "" }: { className?: string }) {
-  return <div aria-hidden="true" className={`animate-pulse rounded-xl bg-slate-300 ${className}`} />;
+  return <div aria-hidden="true" className={`animate-pulse rounded-xl bg-slate-300 dark:bg-slate-700 ${className}`} />;
 }
 
 export function BookingPageSkeleton() {

@@ -1,8 +1,10 @@
 "use client";
 
+import PageChildren from "@/components/PageChildren";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { isAxiosError } from "axios";
 import { toast } from "@/features/notifications/toastOnce";
 import { ArrowLeft, BusFront, MailCheck } from "lucide-react";
 import axios from "@/services/axios/axiosInstance";
@@ -33,7 +35,7 @@ export default function VerifyOtpPage() {
       toast.success(response.data?.message || "Email verified. You can now sign in.");
       router.replace("/login");
     } catch (error) {
-      const message = axios.isAxiosError(error)
+      const message = isAxiosError(error)
         ? error.response?.data?.message
         : undefined;
       toast.error(message || "Could not verify the code. Please try again.");
@@ -52,7 +54,7 @@ export default function VerifyOtpPage() {
       const response = await axios.post(EndPoints.auth.resendOtp, { email: email.trim() });
       toast.success(response.data?.message || "A new code was sent to your email.");
     } catch (error) {
-      const message = axios.isAxiosError(error)
+      const message = isAxiosError(error)
         ? error.response?.data?.message
         : undefined;
       toast.error(message || "Could not resend the code. Please try again.");
@@ -61,7 +63,7 @@ export default function VerifyOtpPage() {
     }
   };
 
-  return (
+  return <PageChildren>{(
     <main className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-[#111111] px-4 py-20 text-white">
       <div className="absolute inset-0 bg-gradient-to-br from-[#421118] via-[#171515] to-black" />
       <section className="relative z-10 w-full max-w-md rounded-3xl border border-white/10 bg-[#171515]/95 p-7 shadow-2xl sm:p-9">
@@ -95,5 +97,5 @@ export default function VerifyOtpPage() {
         </Link>
       </section>
     </main>
-  );
+  )}</PageChildren>;
 }

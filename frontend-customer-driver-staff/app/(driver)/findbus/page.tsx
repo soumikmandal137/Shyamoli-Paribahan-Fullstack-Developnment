@@ -1,5 +1,6 @@
 "use client";
 
+import PageChildren from "@/components/PageChildren";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import BookingPage from "@/app/(driver)/booking/page";
@@ -23,9 +24,9 @@ function FindBusContent() {
 }
 
 export default function FindBusPage() {
-  return (
+  return <PageChildren>{(
     <Suspense fallback={<BookingPageSkeleton />}>
       <FindBusContent />
     </Suspense>
-  );
+  )}</PageChildren>;
 }

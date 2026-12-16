@@ -1,5 +1,6 @@
 "use client";
 
+import PageChildren from "@/components/PageChildren";
 import { useRouter } from "next/navigation";
 import {
   Activity,
@@ -14,9 +15,11 @@ import {
   Route,
   Ticket,
   TrendingUp,
+  Users,
   Wallet,
 } from "lucide-react";
 import { SkeletonBlock } from "@/components/PageSkeleton";
+import ContentPanel from "@/components/ContentPanel";
 import useAdminDashboardData from "@/features/hooks/admindashboard/useAdminDashboardData";
 
 const money = (amount = 0) =>
@@ -78,9 +81,9 @@ export default function AdminDashboard() {
     ...(data?.topRoutes ?? []).map((route) => Number(route.revenue) || 0),
   );
 
-  return (
-    <div className="min-h-screen bg-[#f6f7fb] text-slate-900">
-      <main className="min-h-screen">
+  return <PageChildren>{(
+    <div className="min-h-screen w-full min-w-0 bg-[#f6f7fb] text-slate-900">
+      <main className="min-h-screen w-full min-w-0">
         <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-7">
           <div className="flex items-center gap-3">
             <div>
@@ -102,7 +105,7 @@ export default function AdminDashboard() {
           </div>
         </header>
 
-        <div className="mx-auto max-w-[1500px] space-y-6 p-4 sm:p-7">
+        <div className="w-full space-y-6 p-4 sm:p-7">
           <section className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-sm font-semibold text-red-700">Overview</p>
@@ -144,7 +147,7 @@ export default function AdminDashboard() {
             </section>
           )}
 
-          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <ContentPanel className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {cards.map(({ label, value, detail, icon: Icon, color, trend }) => (
               <article
                 key={label}
@@ -179,9 +182,9 @@ export default function AdminDashboard() {
                 </div>
               </article>
             ))}
-          </section>
+          </ContentPanel>
 
-          <section className="grid gap-5 xl:grid-cols-[1.35fr_1fr]">
+          <ContentPanel className="grid gap-5 xl:grid-cols-[1.35fr_1fr]">
             <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
                 <div>
@@ -221,6 +224,10 @@ export default function AdminDashboard() {
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {data.recentBookings.map((booking) => {
+                        const customer =
+                          typeof booking.userId === "object" && booking.userId
+                            ? booking.userId
+                            : undefined;
                         const status = (
                           booking.bookingStatus || "pending"
                         ).toLowerCase();
@@ -238,10 +245,10 @@ export default function AdminDashboard() {
                             </td>
                             <td className="px-4 py-3.5">
                               <span className="block max-w-[150px] truncate text-sm font-semibold">
-                                {booking.userId?.name || "Customer"}
+                                {customer?.name || "Customer"}
                               </span>
                               <span className="block max-w-[150px] truncate text-xs text-slate-400">
-                                {booking.userId?.email || "—"}
+                                {customer?.email || "—"}
                               </span>
                             </td>
                             <td className="px-4 py-3.5 text-xs text-slate-500">
@@ -354,7 +361,7 @@ export default function AdminDashboard() {
                 </div>
               </div>
             </article>
-          </section>
+          </ContentPanel>
 
           <section className="grid gap-5 lg:grid-cols-2">
             <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -435,5 +442,5 @@ export default function AdminDashboard() {
         </div>
       </main>
     </div>
-  );
+  )}</PageChildren>;
 }
