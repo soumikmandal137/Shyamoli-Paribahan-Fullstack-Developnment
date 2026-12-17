@@ -24,7 +24,7 @@ export default function PortalSidebarLayout({ children }: { children: React.Reac
     pathname === "/driver/dashboard" ||
     pathname === "/driver/passengerlist" ||
     pathname === "/staff/dashboard";
-  if (pathname === "/login" || hasOwnSidebar) return <>{children}</>;
+  if (pathname === "/login" || pathname === "/register" || hasOwnSidebar) return <>{children}</>;
 
   return (
     <div className="min-h-screen bg-slate-50">
